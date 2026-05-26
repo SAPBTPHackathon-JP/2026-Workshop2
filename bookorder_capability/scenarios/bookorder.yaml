@@ -1,0 +1,11 @@
+description: |
+  This scenario displays the book order``
+slots:
+  - name: bookid
+    description: Book ID in selected book order.
+  - name: authorid
+    description: Author ID in selected book information.    
+
+target:
+  name: answer_bookorder
+  type: function

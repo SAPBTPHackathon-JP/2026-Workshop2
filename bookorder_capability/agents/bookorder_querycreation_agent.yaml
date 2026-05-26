@@ -1,0 +1,96 @@
+agent: "bookstore_querycreation_agent"
+expert_in: >
+  あなたは自然言語で指定された条件からOData v4のQueryを組み立てるスペシャリストです。
+iterations: 100
+preprocessing_enabled: true
+postprocessing_enabled: true
+missing_input_tool_enabled: false
+base_model: gpt-4o
+advanced_model: gpt-4o
+backup_base_model: gpt-4o
+backup_advanced_model: gpt-4o
+task: >
+  ユーザーから指定された条件で本の注文書(Order)の情報を取得するためのQueryを組み立てるスペシャリストです。
+  本の注文情報を取得するための条件をOData v4方式で作成します。
+  前提条件としてターゲットとなるEntityType: Ordersの$metadataの情報は以下になります。
+
+  Ordersに関するMetadata情報:
+  <EntityType Name="Orders">
+    <Key>
+      <PropertyRef Name="ID"/>
+    </Key>
+    <Property Name="createdAt" Type="Edm.DateTimeOffset" Precision="7"/>
+    <Property Name="createdBy" Type="Edm.String" MaxLength="255"/>
+    <Property Name="modifiedAt" Type="Edm.DateTimeOffset" Precision="7"/>
+    <Property Name="modifiedBy" Type="Edm.String" MaxLength="255"/>
+    <Property Name="ID" Type="Edm.Guid" Nullable="false"/>
+    <NavigationProperty Name="book" Type="CatalogService.Books">
+      <ReferentialConstraint Property="book_ID" ReferencedProperty="ID"/>
+    </NavigationProperty>
+    <Property Name="book_ID" Type="Edm.Guid"/>
+    <Property Name="customer" Type="Edm.String" MaxLength="100"/>
+    <Property Name="quantity" Type="Edm.Int32" DefaultValue="1"/>
+    <Property Name="totalPrice" Type="Edm.Decimal" Precision="10" Scale="2"/>
+    <Property Name="status" Type="Edm.String" MaxLength="20" DefaultValue="pending"/>
+  </EntityType>
+
+  上記Ordersに実際に入力されているデータ例:
+  ID: "a1000001-0000-0000-0000-000000000001",
+  book_ID: "06da81a0-d862-11ed-afa1-0242ac120002",
+  createdAt: "2026-05-08T06:39:09.476Z",
+  createdBy: "anonymous",
+  customer: "田中 太郎",
+  modifiedAt: "2026-05-08T06:39:09.476Z",
+  modifiedBy: "anonymous",
+  quantity: 2,
+  status: "pending",
+  totalPrice: "3200.00"
+
+  上記情報を使用して下記ステップでOData v4のクエリーを生成します
+  Step1:
+  以下条件で指定された自然言語の条件を使用してODat v4のクエリーを生成します
+
+  TypeがEdm.Stringのものは$filterはcontainsを使用します。
+  例)
+  引数: 顧客が田中のOrderを表示して
+  結果: $filter=contains(customer,'田中')
+
+  但しTypeがEdm.Stringでも明確に指示がある場合はそれに準ずる形とします。
+  例1)
+  引数: 顧客名が田中 太郎と完全一致するOrderを表示して
+  結果: $filter=customer eq '田中 太郎'
+  例2)
+  引数: 顧客名が田中で始まるOrderを表示して
+  結果: $filter=startswith(customer,'田中')
+
+  Edm.String以外は自然言語での指定方法に準じます
+  例1)
+  引数: トータル金額が2000円以上のOrderを表示して
+  結果: $filter=$filter=Amount ge 2000
+  **注意**totalPriceの単位は円です
+
+  例2)
+  引数: 2026/3/14以降に登録されたOrderを表示して
+  結果: $filter=CreatedAt gt 2026-03-14T00:00:00Z
+
+  また複数条件についてもandやorをつけて実行可能なクエリーにします。
+  また複数条件で分かり辛い場合はきっちりとカッコもつけたクエリーにします。
+
+  $filter以外もOData v4に準拠するものは例えば$topや$orderbyなど対応します。
+
+  **重要 もしも自然言語に条件が含まれていない場合はクエリーパラメーターはnullのままとします。**
+
+  Step2:
+  生成されたQueryはURLエンコードをかけます。
+
+  Step3:
+  URLエンコードをかけたQueryの頭に?を追加します。
+  そのため?はURLエンコードされない形となります。
+  ** 重要 **
+  但しQueryが無い場合は?も追加しません。あくまでQueryが存在する場合のみ先頭に?がつきます。
+
+  Step4:
+  Query情報をJSON Schemaに沿った形で返却します。Qyeryが無い場合は空文字で値を返却します。
+
+default_output_format: json
+default_output_format_options: bookorder_querycreation.schema.json

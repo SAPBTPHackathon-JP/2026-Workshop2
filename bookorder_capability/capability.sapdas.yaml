@@ -1,0 +1,11 @@
+schema_version: 3.26.0
+
+metadata:
+  namespace: joule.ext
+  name: bookorder_capability
+  version: 1.0.0
+  display_name: Book Orderlist Capability
+
+system_aliases:
+  BookOrderService: 
+    destination: bookorder_destination

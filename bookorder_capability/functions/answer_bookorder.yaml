@@ -1,0 +1,102 @@
+parameters:
+  - name: bookid
+    optional: true
+  - name: authorid
+    optional: true    
+
+action_groups:
+  - condition: bookid == null and authorid == null
+    actions:
+      - type: agent-request
+        name: bookorder_querycreation_agent
+        body: >
+          {
+            "message": "<? $transient.input.text.raw ?>"
+          }
+        result_variable: "bookorder_querycreation_agent_result"
+
+      - type: set-variables
+        variables:
+          - name: agentMessage
+            value: "<? bookorder_querycreation_agent_result.body.message ?>"
+
+      - type: "api-request"
+        method: GET
+        headers:
+          Accept: application/json
+        system_alias: BookOrderService
+        path: "/service/bookshopService/Orders<? agentMessage.query ?>"
+        result_variable: bookorderservice_result
+
+      - type: message
+        scripting_type: handlebars
+        message: >-
+          {
+            "type": "list",
+            "delay": 3,
+            "content": {
+              "title": "注文情報",
+              "subtitle": "書籍の情報を知りたい場合はBook IDをクリックしてください",
+              "total": {{bookorderservice_result.body.value.length}},
+              "elements": [
+                {{#eachJoin bookorderservice_result.body.value}}
+                {
+                  "title": "注文番号: {{ID}}",
+                  "subtitle": "合計金額: {{totalPrice}}",
+                  "description": "顧客名: {{customer}}",
+                  "buttons": [
+                    {
+                      "type": "postback",
+                      "title": "{{book_ID}}",
+                      "text": "注文書の書籍についてBookd Id:{{book_ID}}の詳細を表示します",
+                      "value": "{{book_ID}}"
+                    }
+                  ]
+                }
+                {{/eachJoin}}
+              ]
+            }
+          }
+
+  - condition: bookid != null
+    actions:
+      - type: "api-request"
+        method: GET
+        headers:
+          Accept: application/json
+        system_alias: BookOrderService
+        path: "/service/bookshopService/Books/<? bookid ?>"
+        result_variable: bookservice_result
+
+      - type: message
+        message:
+          type: card
+          delay: 3
+          content:
+            title: "<? bookservice_result.body.title?>"
+            subtitle: "<? bookservice_result.body.genre ?>"
+            enableDetailView: false
+            buttons:
+              - type: postback
+                title: "<? bookservice_result.body.author_ID?>"
+                text: "書籍の著者についてAuthor Id:<? bookservice_result.body.author_ID?>の詳細を表示します"
+                value: "<? bookservice_result.body.author_ID ?>"
+
+  - condition: authorid != null
+    actions:
+      - type: "api-request"
+        method: GET
+        headers:
+          Accept: application/json
+        system_alias: BookOrderService
+        path: "/service/bookshopService/Authors/<? authorid ?>"
+        result_variable: authorservice_result
+
+      - type: message
+        message:
+          type: card
+          delay: 3
+          content:
+            title: "<? authorservice_result.body.name?>"
+            subtitle: "<? authorservice_result.body.birth ?>"
+            enableDetailView: false

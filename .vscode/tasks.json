@@ -1,0 +1,22 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"type": "joule",
+			"taskType": "compile",
+			"capabilityPath": "./weather_capability/",
+			"useConnection": true,
+			"problemMatcher": [],
+			"label": "joule: Compile capability \"weather_capability\""
+		},
+		{
+			"type": "joule",
+			"taskType": "deploy",
+			"assistantPath": "./weather.da.sapdas.yaml",
+			"assistantName": "weather",
+			"useConnection": true,
+			"problemMatcher": [],
+			"label": "joule: Deploy assistant \"weather\""
+		},
+	]
+}
